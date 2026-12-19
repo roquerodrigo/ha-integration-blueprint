@@ -166,9 +166,12 @@ publishes to PyPI. Copy its contents into the SDK's own repository.
 
 ## Support
 
-This template is built and maintained on personal time. If it is useful to
-you, consider [sponsoring the work](https://github.com/sponsors/roquerodrigo).
-It keeps the fixes, the testing and the releases coming.
+There is no company behind this template. It is built and maintained by one
+person on personal time, and kept up to date with every Home Assistant release.
+
+If it saves you time, [sponsor it on GitHub](https://github.com/sponsors/roquerodrigo),
+monthly or with a one-time amount. Sponsorships pay for the hours that keep it
+working and for new features.
 
 Bugs and requests go to the
 [issue tracker](https://github.com/roquerodrigo/ha-integration-blueprint/issues).

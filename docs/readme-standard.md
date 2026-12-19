@@ -135,16 +135,23 @@ later.
 
 ## Support text
 
+The text says why support is needed, what it pays for and how to give it, in
+that order. Keep it as written: one invitation, without stacking "please
+consider", "if useful" and "entirely optional".
+
 Pick the variant that fits. An integration for a physical device keeps the
 hardware clause:
 
 ```markdown
 ## Support
 
-This integration is built and maintained on personal time, on hardware bought
-for the purpose. If it is useful to you, consider
-[sponsoring the work](https://github.com/sponsors/<owner>). It keeps the
-devices, the testing and the releases coming.
+There is no company behind this integration. Every supported device was bought
+and reverse-engineered by one person, and the integration is maintained on
+personal time as Home Assistant and the firmware change.
+
+If it is useful in your home, [sponsor it on GitHub](https://github.com/sponsors/<owner>),
+monthly or with a one-time amount. Sponsorships pay for the hardware behind new
+models and the hours that keep the supported ones working.
 ```
 
 An integration that uses no device of its own (a cloud or public API, Docker,
@@ -153,26 +160,34 @@ a theme) drops it:
 ```markdown
 ## Support
 
-This integration is built and maintained on personal time. If it is useful
-to you, consider [sponsoring the work](https://github.com/sponsors/<owner>).
-It keeps the fixes, the testing and the releases coming.
+There is no company behind this integration. It is built and maintained by one
+person on personal time, and kept up to date with every Home Assistant release.
+
+If it is useful in your home, [sponsor it on GitHub](https://github.com/sponsors/<owner>),
+monthly or with a one-time amount. Sponsorships pay for the hours that keep it
+working and for new features.
 ```
 
 In Brazilian Portuguese, under `## Apoie o projeto`, with and without the
 hardware clause:
 
 ```markdown
-Esta integração é desenvolvida e mantida no meu tempo livre, com aparelhos
-comprados para isso. Se ela for útil para você, considere
-[patrocinar o trabalho](https://github.com/sponsors/<owner>). É o que mantém
-os aparelhos, os testes e as novas versões.
+Não há empresa por trás desta integração. Cada aparelho suportado foi comprado
+e passou por engenharia reversa feita por uma pessoa, que mantém a integração
+no tempo livre, acompanhando as mudanças do Home Assistant e do firmware.
+
+Se ela for útil na sua casa, [patrocine pelo GitHub](https://github.com/sponsors/<owner>),
+com um valor mensal ou único. O patrocínio paga os aparelhos dos novos modelos
+e as horas que mantêm os suportados funcionando.
 ```
 
 ```markdown
-Esta integração é desenvolvida e mantida no meu tempo livre. Se ela for
-útil para você, considere
-[patrocinar o trabalho](https://github.com/sponsors/<owner>). É o que
-garante as correções, os testes e as novas versões.
+Não há empresa por trás desta integração. Ela é desenvolvida e mantida por uma
+pessoa, no tempo livre, e acompanha cada nova versão do Home Assistant.
+
+Se ela for útil na sua casa, [patrocine pelo GitHub](https://github.com/sponsors/<owner>),
+com um valor mensal ou único. O patrocínio paga as horas que a mantêm
+funcionando e as novas funcionalidades.
 ```
 
 Follow it with one line pointing to the issue tracker for bugs and requests.

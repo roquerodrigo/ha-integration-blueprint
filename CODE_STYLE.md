@@ -87,8 +87,7 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 - **One class per entity.** Every entity gets its own dedicated class — never
   share a generic class parameterized by an `EntityDescription` subclass with
   callable fields like `value_fn` or `action_fn`. Encode the entity's behaviour
-  directly in its class via `@property` and class-level `_attr_*` constants
-  (or a plain `EntityDescription` instance assigned at the class level).
+  directly in its class via `@property` and class-level `_attr_*` constants.
   - Don't write an `<DOMAIN><Platform>Description` subclass with a
     `value_fn` / `action_fn` field.
   - Do write `<DOMAIN><Name><Platform>` (e.g. `IntegrationBlueprintStatusSensor`,
@@ -96,10 +95,12 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 - The reason: each entity is a discrete contract; mixing them through a
   generic class hides the contract behind indirection and discourages per-entity
   refinement (icons, state attributes, custom logic).
-- **Entity icons live in `icons.json`**
-  (`entity.<platform>.<translation_key>.default`), keyed by the entity's
-  `translation_key` — not in `_attr_icon`. The icons file supports state- and
-  range-based variants and keeps presentation out of Python.
+- **Everything that describes an entity is declared in its class**, the icon
+  included: `_attr_icon` when it is fixed, an `icon` property when it follows
+  the state. Only names and state labels live elsewhere, in `translations/`,
+  because each language has its own. An `icons.json` exists only when the
+  integration has actions, triggers or conditions, whose icons Home Assistant
+  reads from there.
 
 ## Naming
 
@@ -137,7 +138,7 @@ with a one-line comment explaining the deliberate narrowing — see
 ## Properties and `__init__`
 
 - **A fixed value is an `_attr_*` constant of the class; a value that can change
-  is a `@property`.** `translation_key`, `device_class`, units and `options` are
+  is a `@property`.** `translation_key`, `icon`, `device_class`, units and `options` are
   constants. `unique_id`, `device_info`, `available` and the state are
   properties. `sensor/title_sensor.py` is the example.
 - **Never assign `_attr_*` in `__init__` or in a method.** State the entity owns

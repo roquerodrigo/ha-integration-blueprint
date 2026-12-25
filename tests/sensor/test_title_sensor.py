@@ -14,6 +14,7 @@ async def test_state_and_identity(hass, loaded_entry):
     state = hass.states.get(entity.entity_id)
     assert state.state == POST.title
     assert state.attributes["attribution"]
+    assert state.attributes["icon"] == "mdi:format-quote-close"
 
 
 async def test_a_post_without_a_title_is_unknown(hass, loaded_entry):

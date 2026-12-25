@@ -44,8 +44,8 @@ and is now the base of the integrations published by
   parsed into frozen dataclasses. Ruff runs with every rule enabled.
 - Tests with `pytest-homeassistant` for every module, and a coverage gate at
   90 %. Further tests check that every locale has the same keys, that every
-  icon belongs to a translated entity, and that nothing uses a deprecated
-  Home Assistant API.
+  entity name is translated, and that nothing uses a deprecated Home
+  Assistant API.
 - English and Brazilian Portuguese translations.
 - Placeholder brand images that are impossible to mistake for real artwork.
 - CI on every pull request: lint, type check, tests, Home Assistant
@@ -140,7 +140,7 @@ Inside `custom_components/integration_blueprint/`:
 | `flows/`                      | The options flow and the form schemas                        |
 | `models/`                     | The data types, grouped by subject                           |
 | `sensor/`                     | The sample **Title** sensor                                  |
-| `icons.json`, `translations/` | Entity icons, English and Portuguese strings                 |
+| `translations/`               | English and Portuguese strings                               |
 | `brand/`                      | Placeholder icon and logo images                             |
 
 The root holds only the modules Home Assistant looks up by name, plus

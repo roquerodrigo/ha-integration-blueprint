@@ -1,12 +1,10 @@
-"""Typed shape of the credentials persisted on the config entry."""
-
-from __future__ import annotations
+"""Credentials persisted on the config entry."""
 
 from typing import TypedDict
 
 
 class IntegrationBlueprintConfigData(TypedDict):
-    """Shape of the credentials persisted on the config entry."""
+    """Credentials persisted on the config entry."""
 
     username: str
     password: str

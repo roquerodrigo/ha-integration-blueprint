@@ -7,8 +7,6 @@ integration to surface a recoverable problem to the user; the UI exposes the
 "Fix" button which routes back here through ``async_create_fix_flow``.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow

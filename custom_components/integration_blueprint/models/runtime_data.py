@@ -1,21 +1,21 @@
-"""Runtime data stored on entry.runtime_data."""
-
-from __future__ import annotations
+"""Runtime data stored on the config entry."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from homeassistant.loader import Integration
+    from homeassistant.config_entries import ConfigEntry
 
     from ..api import IntegrationBlueprintApiClient
-    from ..coordinator import IntegrationBlueprintDataUpdateCoordinator
+    from ..coordinators import IntegrationBlueprintPostCoordinator
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class IntegrationBlueprintData:
-    """Data stored on entry.runtime_data for the Integration Blueprint."""
+    """What a loaded entry of Integration Blueprint holds."""
 
     client: IntegrationBlueprintApiClient
-    coordinator: IntegrationBlueprintDataUpdateCoordinator
-    integration: Integration
+    coordinator: IntegrationBlueprintPostCoordinator
+
+
+type IntegrationBlueprintConfigEntry = ConfigEntry[IntegrationBlueprintData]

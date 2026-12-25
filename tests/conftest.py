@@ -1,52 +1,56 @@
-from __future__ import annotations
-
-import copy
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.integration_blueprint.const import DOMAIN
+from custom_components.integration_blueprint.models import IntegrationBlueprintPost
 
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-pytest_plugins = "pytest_homeassistant_custom_component"
+POST = IntegrationBlueprintPost(identifier=1, title="A sample title")
+CREDENTIALS = {"username": "jane.doe@example.com", "password": "test-password"}
+UNIQUE_ID = "jane_doe_example_com"
 
-SAMPLE_PAYLOAD = {
-    "userId": 1,
-    "id": 1,
-    "title": "sunt aut facere repellat provident",
-    "body": "quia et suscipit suscipit",
-}
+
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_usage(caplog) -> Generator:
+    yield
+    assert not [
+        record.getMessage()
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if record.name == "homeassistant.helpers.frame"
+    ]
 
 
 @pytest.fixture
-def sample_payload() -> dict:
-    return copy.deepcopy(SAMPLE_PAYLOAD)
-
-
-@pytest.fixture
-def mock_api_client(sample_payload: dict) -> Generator:
+def get_post() -> Generator:
+    """Replace the only request of the client, everywhere it is used."""
     with patch(
-        "custom_components.integration_blueprint.IntegrationBlueprintApiClient"
-    ) as mock_class:
-        instance = mock_class.return_value
-        instance.async_get_data = AsyncMock(return_value=sample_payload)
-        instance.async_set_title = AsyncMock(return_value=None)
-        yield instance
+        "custom_components.integration_blueprint.api.client"
+        ".IntegrationBlueprintApiClient.async_get_post",
+        AsyncMock(return_value=POST),
+    ) as mock:
+        yield mock
 
 
 @pytest.fixture
-async def setup_integration(hass, mock_api_client, enable_custom_integrations):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-    from custom_components.integration_blueprint.const import DOMAIN
-
+def config_entry(hass) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        data={"username": "user", "password": "pass"},
-        unique_id="user",
+        title="jane.doe@example.com",
+        data=CREDENTIALS,
+        unique_id=UNIQUE_ID,
     )
     entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
     return entry
+
+
+@pytest.fixture
+async def loaded_entry(hass, config_entry, get_post) -> MockConfigEntry:
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    return config_entry

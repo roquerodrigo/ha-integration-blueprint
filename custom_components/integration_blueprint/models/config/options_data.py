@@ -1,11 +1,9 @@
-"""Typed shape of the options writable by the options flow."""
+"""Options persisted on the config entry."""
 
-from __future__ import annotations
-
-from typing import NotRequired, TypedDict
+from typing import TypedDict
 
 
 class IntegrationBlueprintOptionsData(TypedDict, total=False):
-    """Shape of the options writable by the options flow."""
+    """Options persisted on the config entry."""
 
-    scan_interval: NotRequired[int]
+    scan_interval: int

@@ -1,16 +1,14 @@
-"""Typed top-level shape returned by async_get_config_entry_diagnostics."""
-
-from __future__ import annotations
+"""Payload of the diagnostics dump."""
 
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
+    from ..json_types import JsonObject
     from .diagnostics_entry import IntegrationBlueprintDiagnosticsEntry
-    from .post import IntegrationBlueprintPost
 
 
 class IntegrationBlueprintDiagnosticsPayload(TypedDict):
-    """Top-level shape returned by async_get_config_entry_diagnostics."""
+    """Payload of the diagnostics dump."""
 
     entry: IntegrationBlueprintDiagnosticsEntry
-    coordinator_data: IntegrationBlueprintPost | None
+    post: JsonObject

@@ -7,6 +7,10 @@
                 "data": {
                     "username": "Username",
                     "password": "Password"
+                },
+                "data_description": {
+                    "username": "The username of your account.",
+                    "password": "The password of your account."
                 }
             },
             "reauth_confirm": {
@@ -15,6 +19,10 @@
                 "data": {
                     "username": "Username",
                     "password": "Password"
+                },
+                "data_description": {
+                    "username": "The username of your account.",
+                    "password": "The password of your account."
                 }
             },
             "reconfigure": {
@@ -23,6 +31,10 @@
                 "data": {
                     "username": "Username",
                     "password": "Password"
+                },
+                "data_description": {
+                    "username": "The username of your account.",
+                    "password": "The password of your account."
                 }
             }
         },
@@ -45,6 +57,9 @@
                 "description": "Tune polling and other behaviour for this entry.",
                 "data": {
                     "scan_interval": "Polling interval (seconds)"
+                },
+                "data_description": {
+                    "scan_interval": "How often the data is fetched, in seconds."
                 }
             }
         }
@@ -67,6 +82,14 @@
                     }
                 }
             }
+        }
+    },
+    "exceptions": {
+        "invalid_auth": {
+            "message": "The credentials of Integration Blueprint were rejected."
+        },
+        "update_failed": {
+            "message": "Failed to update the data: {error}"
         }
     }
 }

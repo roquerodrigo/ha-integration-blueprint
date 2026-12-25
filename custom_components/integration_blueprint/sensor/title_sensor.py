@@ -1,33 +1,17 @@
-"""Sensor platform for integration_blueprint."""
-
-from __future__ import annotations
+"""Sensor with the title of the latest post."""
 
 from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorEntity
 
-from .entity import IntegrationBlueprintEntity
+from ..entities import IntegrationBlueprintEntity
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
-    from .data import IntegrationBlueprintConfigEntry, IntegrationBlueprintPost
-
-
-async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
-    entry: IntegrationBlueprintConfigEntry,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up the sensor platform."""
-    async_add_entities(
-        [IntegrationBlueprintTitleSensor(coordinator=entry.runtime_data.coordinator)],
-    )
+    from ..models import IntegrationBlueprintPost
 
 
 class IntegrationBlueprintTitleSensor(IntegrationBlueprintEntity, SensorEntity):
-    """Sensor exposing the latest post title returned by the API."""
+    """Title of the latest post."""
 
     _attr_translation_key = "title"
 
@@ -39,13 +23,9 @@ class IntegrationBlueprintTitleSensor(IntegrationBlueprintEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         """
-        Return the title from the latest fetched post, if any.
+        Return the title, or ``None`` before the first successful refresh.
 
-        ``coordinator.data`` is typed as the post payload because that's the
-        coordinator's TypeVar binding, but at runtime it can still be ``None``
-        before the first successful refresh.
+        ``coordinator.data`` is typed as the post, but holds ``None`` until then.
         """
-        data: IntegrationBlueprintPost | None = self.coordinator.data
-        if data is None:
-            return None
-        return data["title"]
+        post: IntegrationBlueprintPost | None = self.coordinator.data
+        return None if post is None else post.title

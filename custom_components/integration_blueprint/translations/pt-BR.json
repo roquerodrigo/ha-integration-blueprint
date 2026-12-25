@@ -7,6 +7,10 @@
                 "data": {
                     "username": "Usuário",
                     "password": "Senha"
+                },
+                "data_description": {
+                    "username": "O usuário da sua conta.",
+                    "password": "A senha da sua conta."
                 }
             },
             "reauth_confirm": {
@@ -15,6 +19,10 @@
                 "data": {
                     "username": "Usuário",
                     "password": "Senha"
+                },
+                "data_description": {
+                    "username": "O usuário da sua conta.",
+                    "password": "A senha da sua conta."
                 }
             },
             "reconfigure": {
@@ -23,6 +31,10 @@
                 "data": {
                     "username": "Usuário",
                     "password": "Senha"
+                },
+                "data_description": {
+                    "username": "O usuário da sua conta.",
+                    "password": "A senha da sua conta."
                 }
             }
         },
@@ -45,6 +57,9 @@
                 "description": "Ajuste polling e outros comportamentos desta entrada.",
                 "data": {
                     "scan_interval": "Intervalo de polling (segundos)"
+                },
+                "data_description": {
+                    "scan_interval": "De quanto em quanto tempo os dados são buscados, em segundos."
                 }
             }
         }
@@ -67,6 +82,14 @@
                     }
                 }
             }
+        }
+    },
+    "exceptions": {
+        "invalid_auth": {
+            "message": "As credenciais do Integration Blueprint foram recusadas."
+        },
+        "update_failed": {
+            "message": "Falha ao atualizar os dados: {error}"
         }
     }
 }

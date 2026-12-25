@@ -22,7 +22,8 @@ tested, versioned and released without an HA test harness.
      `.github/workflows/release.yml`
    - class prefix `SdkTemplate*` → `<YourPackage>*`
    - `grep -rn sdk_template .` and `grep -rn sdk-template .` catch the rest
-3. Replace `client.py` with the real client and its tests.
+3. Replace `client.py` with the real client, `models/` with its data types and
+   `parsers/` with the conversion from the payloads, each with its tests.
 4. Add the repository secrets the release flow needs: `RELEASE_TOKEN` (a token
    with contents and pull-requests write access, so the release pull request it
    opens runs CI), `ANTHROPIC_API_KEY` (for the release notes) and
@@ -35,6 +36,9 @@ delete it.
 
 - **`src/` layout.** The package is importable only after an (editable)
   install, which keeps the test suite honest about what actually gets packaged.
+- **One class per file, grouped in packages.** Models are frozen dataclasses
+  with no conversion inside; the parsers are the only code that knows the names
+  used upstream. Imports are absolute, from the package name.
 - **`py.typed`.** Ships the type information; without it every consumer sees
   `Any`. It is force-included in the wheel because hatchling does not pick up
   non-Python files on its own.

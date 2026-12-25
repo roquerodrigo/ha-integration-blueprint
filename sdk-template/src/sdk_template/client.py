@@ -1,55 +1,33 @@
-"""Sample asynchronous client. Replace with the real one."""
-
-from __future__ import annotations
+"""Sample asynchronous client. Replace it with the real one."""
 
 import asyncio
-import re
-from typing import TYPE_CHECKING, Any, Self, cast
+from http import HTTPStatus
+from typing import TYPE_CHECKING, Self
 
 import aiohttp
 
-from .exceptions import (
+from sdk_template.exceptions import (
     SdkTemplateAuthenticationError,
     SdkTemplateConnectionError,
     SdkTemplateError,
 )
+from sdk_template.parsers import parse_status
 
 if TYPE_CHECKING:
     from types import TracebackType
 
+    from sdk_template.models import JsonValue, Status
+
 _REQUEST_TIMEOUT_SECONDS = 10
-_UNAUTHORIZED_STATUSES = frozenset({401, 403})
-_URL_QUERY_STRING = re.compile(r"\?\S*")
-
-
-def _sanitized_error_text(exception: BaseException) -> str:
-    """
-    Strip URL query strings from upstream error text before it is raised.
-
-    HTTP client libraries quote the request URL in their exception messages,
-    and the consumer logs whatever the SDK raises. When the API carries a
-    credential as a query parameter, an ordinary connection failure would
-    otherwise publish it verbatim.
-    """
-    return _URL_QUERY_STRING.sub("?<redacted>", str(exception))
-
-
-def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
-    """Turn an unsuccessful response into the SDK's own error."""
-    if response.status in _UNAUTHORIZED_STATUSES:
-        message = "Invalid credentials"
-        raise SdkTemplateAuthenticationError(message)
-    response.raise_for_status()
 
 
 class SdkTemplateClient:
     """
-    Talks to the upstream API and returns plain Python data.
+    Talks to the upstream API and returns the models of the SDK.
 
-    The client owns no Home Assistant concept on purpose: it takes credentials,
-    returns parsed payloads, and raises the SDK's own errors. Accepting an
-    external ``aiohttp.ClientSession`` is what lets the integration hand over
-    Home Assistant's shared session instead of leaking one per config entry.
+    The client owns no Home Assistant concept on purpose. Accepting an external
+    ``aiohttp.ClientSession`` is what lets the integration hand over Home
+    Assistant's shared session instead of leaking one per config entry.
     """
 
     def __init__(
@@ -88,31 +66,44 @@ class SdkTemplateClient:
             await self._session.close()
             self._session = None
 
-    async def async_get_status(self) -> dict[str, Any]:
+    async def async_get_status(self) -> Status:
         """Read the current device status."""
-        return await self._request("get", "/status")
+        return parse_status(await self._async_get("/status"))
 
-    async def _request(self, method: str, path: str) -> dict[str, Any]:
-        """Perform one request and return the parsed JSON object."""
+    async def _async_get(self, path: str) -> JsonValue:
+        """
+        Return the JSON body of a request.
+
+        The errors name the path and never the full URL, and they are raised
+        ``from None``: HTTP libraries quote the request in their messages, and
+        the consumer logs whatever the SDK raises.
+        """
         if self._session is None:
             self._session = aiohttp.ClientSession()
+        headers = {"Authorization": f"Bearer {self._api_key}"}
         try:
-            async with asyncio.timeout(_REQUEST_TIMEOUT_SECONDS):
-                response = await self._session.request(
-                    method=method,
-                    url=f"{self._base_url}{path}",
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                )
-                _verify_response_or_raise(response)
-                return cast("dict[str, Any]", await response.json())
-        except TimeoutError as exception:
-            message = f"Timed out talking to {self._base_url}"
-            raise SdkTemplateConnectionError(message) from exception
+            async with (
+                asyncio.timeout(_REQUEST_TIMEOUT_SECONDS),
+                self._session.get(
+                    f"{self._base_url}{path}", headers=headers
+                ) as response,
+            ):
+                if response.status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
+                    message = f"Failed to fetch {path}: credentials rejected"
+                    raise SdkTemplateAuthenticationError(message)
+                if response.status >= HTTPStatus.BAD_REQUEST:
+                    message = f"Failed to fetch {path}: HTTP {response.status}"
+                    raise SdkTemplateConnectionError(message)
+                body: JsonValue = await response.json()
+                return body
+        except TimeoutError:
+            message = (
+                f"Failed to fetch {path}: no answer in {_REQUEST_TIMEOUT_SECONDS} s"
+            )
+            raise SdkTemplateConnectionError(message) from None
+        except aiohttp.ContentTypeError, ValueError:
+            message = f"Failed to fetch {path}: the answer is not JSON"
+            raise SdkTemplateError(message) from None
         except aiohttp.ClientError as exception:
-            message = f"Request failed: {_sanitized_error_text(exception)}"
-            raise SdkTemplateConnectionError(message) from exception
-        except SdkTemplateError:
-            raise
-        except Exception as exception:
-            message = f"Failed to process the API response: {exception}"
-            raise SdkTemplateError(message) from exception
+            message = f"Failed to fetch {path}: {type(exception).__name__}"
+            raise SdkTemplateConnectionError(message) from None

@@ -3,7 +3,7 @@ name = "sdk-template"
 version = "0.1.0"
 description = "Python SDK template for a Home Assistant companion integration"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 license = { text = "MIT" }
 authors = [{ name = "Rodrigo Roque", email = "rodrigogoncalvesroque@gmail.com" }]
 keywords = ["sdk", "home-automation", "homeassistant"]
@@ -12,8 +12,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Home Automation",
 ]
@@ -48,14 +46,14 @@ exclude = ["tests"]
 
 [dependency-groups]
 dev = [
-    "pytest==9.0.3",
-    "pytest-asyncio==1.4.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
-    "pre-commit==4.6.1",
+    "pre-commit==4.7.0",
 ]
 lint = [
-    "ruff==0.16.1",
-    "mypy==2.3.0",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
 ]
 
 [tool.uv]
@@ -72,7 +70,7 @@ addopts = [
 ]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 files = ["src"]
 strict = true
 warn_unreachable = true
@@ -83,7 +81,7 @@ disallow_untyped_defs = false
 check_untyped_defs = false
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 src = ["src", "tests"]
 
 [tool.ruff.format]
@@ -99,6 +97,9 @@ ignore = [
     "ISC001",  # incompatible with formatter
     "CPY001",  # copyright headers are not used in this project
 ]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-pytest-style]
 fixture-parentheses = false

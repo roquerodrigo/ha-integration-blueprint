@@ -1,7 +1,5 @@
 """Base error for the SDK."""
 
-from __future__ import annotations
-
 
 class SdkTemplateError(Exception):
     """

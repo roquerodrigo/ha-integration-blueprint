@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.0](https://github.com/roquerodrigo/ha-integration-blueprint/compare/v0.1.12...v0.2.0) (2026-12-25)
+
+This release requires Home Assistant 2026.12.3, reorganizes the template into packages with typed models, and fixes reload, diagnostics and error reporting problems.
+
+### Breaking changes
+
+- The minimum Home Assistant version is now 2026.12.3, so update Home Assistant before installing this release. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+
+### Improvements
+
+- The integration template is now organized into packages by subject, with one class per file. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- API responses are now parsed into typed, immutable models, and unexpected data raises a client error instead of failing inside an entity. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- The SDK template now follows the same structure, returns typed models and requires Python 3.14. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- Entity icons are now declared in each entity class, and the template no longer includes an icons.json file. ([#121](https://github.com/roquerodrigo/ha-integration-blueprint/pull/121))
+- The template now tests with pytest-homeassistant, and Dependabot proposes its updates together with Home Assistant. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- Failed updates now show a translated message, and every form field has a description. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+
+### Bug fixes
+
+- Reauthentication and reconfiguration now reload the integration once instead of twice. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- Downloaded diagnostics no longer contain the user name. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- The session used to check credentials is now released after the check. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+- API errors and their tracebacks no longer quote the request, and timeout errors now explain what happened. ([#118](https://github.com/roquerodrigo/ha-integration-blueprint/pull/118))
+
 ## [0.1.12](https://github.com/roquerodrigo/ha-integration-blueprint/compare/v0.1.11...v0.1.12) (2026-11-24)
 
 ### New features

@@ -11,4 +11,4 @@ class IntegrationBlueprintDiagnosticsPayload(TypedDict):
     """Payload of the diagnostics dump."""
 
     entry: IntegrationBlueprintDiagnosticsEntry
-    post: JsonObject
+    post: JsonObject | None

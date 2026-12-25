@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from ..api import IntegrationBlueprintApiClient
     from ..coordinators import IntegrationBlueprintPostCoordinator
 
 
@@ -14,7 +13,6 @@ if TYPE_CHECKING:
 class IntegrationBlueprintData:
     """What a loaded entry of Integration Blueprint holds."""
 
-    client: IntegrationBlueprintApiClient
     coordinator: IntegrationBlueprintPostCoordinator
 
 

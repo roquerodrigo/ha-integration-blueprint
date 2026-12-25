@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 class IntegrationBlueprintTitleSensor(IntegrationBlueprintEntity, SensorEntity):
     """Title of the latest post."""
 
+    _attr_icon = "mdi:format-quote-close"
     _attr_translation_key = "title"
 
     @property

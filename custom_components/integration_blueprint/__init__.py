@@ -45,10 +45,7 @@ async def async_setup_entry(
         ),
     )
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = IntegrationBlueprintData(
-        client=client,
-        coordinator=coordinator,
-    )
+    entry.runtime_data = IntegrationBlueprintData(coordinator=coordinator)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

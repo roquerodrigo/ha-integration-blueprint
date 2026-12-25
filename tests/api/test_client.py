@@ -1,3 +1,4 @@
+import asyncio
 import traceback
 
 import aiohttp
@@ -10,6 +11,7 @@ from custom_components.integration_blueprint.api import (
     IntegrationBlueprintApiClientCommunicationError,
     IntegrationBlueprintApiClientError,
 )
+from custom_components.integration_blueprint.api import client as client_module
 from custom_components.integration_blueprint.api.client import API_BASE_URL
 from custom_components.integration_blueprint.models import IntegrationBlueprintPost
 
@@ -42,14 +44,14 @@ async def test_get_post(client, aioclient_mock):
             "credentials rejected",
         ),
         (
+            {"status": 404},
+            IntegrationBlueprintApiClientCommunicationError,
+            "HTTP 404",
+        ),
+        (
             {"status": 503},
             IntegrationBlueprintApiClientCommunicationError,
             "HTTP 503",
-        ),
-        (
-            {"exc": TimeoutError()},
-            IntegrationBlueprintApiClientCommunicationError,
-            "no answer in 10 s",
         ),
         (
             {"exc": aiohttp.ServerDisconnectedError()},
@@ -65,6 +67,19 @@ async def test_failures(client, aioclient_mock, answer, error, message):
     with pytest.raises(IntegrationBlueprintApiClientError, match=message) as raised:
         await client.async_get_post()
     assert type(raised.value) is error
+
+
+async def test_a_request_that_is_never_answered(client, aioclient_mock, monkeypatch):
+    async def _never_answer(*_args):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(client_module, "REQUEST_TIMEOUT_SECONDS", 0.01)
+    aioclient_mock.get(URL, side_effect=_never_answer)
+    with pytest.raises(
+        IntegrationBlueprintApiClientCommunicationError, match=r"no answer in 0\.01 s"
+    ):
+        async with asyncio.timeout(1):
+            await client.async_get_post()
 
 
 async def test_the_traceback_does_not_quote_the_request(client, aioclient_mock):

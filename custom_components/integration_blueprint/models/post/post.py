@@ -1,14 +1,11 @@
-"""Typed shape of a jsonplaceholder post response."""
+"""Post of the sample API."""
 
-from __future__ import annotations
-
-from typing import TypedDict
+from dataclasses import dataclass
 
 
-class IntegrationBlueprintPost(TypedDict):
-    """Shape of a /posts/{id} response from jsonplaceholder."""
+@dataclass(frozen=True, slots=True)
+class IntegrationBlueprintPost:
+    """Post of the sample API."""
 
-    userId: int
-    id: int
-    title: str
-    body: str
+    identifier: int
+    title: str | None

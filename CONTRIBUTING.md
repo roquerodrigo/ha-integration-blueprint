@@ -49,11 +49,11 @@ Read [CODE_STYLE.md](CODE_STYLE.md) before adding or restructuring code.
 
 ## Updating Home Assistant
 
-Home Assistant is pinned three times, and the three move together:
-`homeassistant` and `pytest-homeassistant-custom-component` in
-`pyproject.toml`, and `homeassistant` in `hacs.json`. Pick the harness release
-that pins the same Home Assistant version. Dependabot leaves both packages
-alone for this reason.
+The template always runs on the latest stable Home Assistant. The version is
+written three times, and `tests/test_versions.py` keeps the three equal:
+`homeassistant` and `pytest-homeassistant` in `pyproject.toml`, and
+`homeassistant` in `hacs.json`. Dependabot proposes the first two in one pull
+request; push the new minimum in `hacs.json` to its branch.
 
 ## Pull requests
 

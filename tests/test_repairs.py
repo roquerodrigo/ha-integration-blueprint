@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from homeassistant.components.repairs import ConfirmRepairFlow
 from homeassistant.helpers import issue_registry as ir
 

@@ -1,16 +1,14 @@
-"""IntegrationBlueprintEntity base class."""
-
-from __future__ import annotations
+"""Base entity for integration_blueprint."""
 
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, DOMAIN
-from .coordinator import IntegrationBlueprintDataUpdateCoordinator
+from ..const import ATTRIBUTION, DOMAIN
+from ..coordinators import IntegrationBlueprintPostCoordinator
 
 
 class IntegrationBlueprintEntity(
-    CoordinatorEntity[IntegrationBlueprintDataUpdateCoordinator]
+    CoordinatorEntity[IntegrationBlueprintPostCoordinator]
 ):
     """Base entity for Integration Blueprint."""
 
@@ -19,7 +17,7 @@ class IntegrationBlueprintEntity(
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return device info for the single integration device."""
+        """Return the single device of the entry."""
         return DeviceInfo(
             identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
             name="Integration Blueprint",

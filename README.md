@@ -38,13 +38,14 @@ and is now the base of the integrations published by
 - A Repairs issue with a **Fix** button, ready to copy for problems the user
   can solve.
 - Devices the account no longer provides can be deleted from the device page.
-- Errors from the API client have URL query strings removed before they
-  reach the log, so an API key or session id in a request URL does not leak.
-- Strict typing: mypy rejects untyped functions and `Any`, and every payload
-  has its own `TypedDict`. Ruff runs with every rule enabled.
-- Tests with `pytest-homeassistant-custom-component` for every module, and a
-  coverage gate at 90 %. Further tests check that every locale has the same
-  keys and that every icon belongs to a translated entity.
+- Errors from the API client never quote the request, so an API key or
+  session id in a URL does not reach the log.
+- Strict typing: mypy rejects untyped functions and `Any`, and payloads are
+  parsed into frozen dataclasses. Ruff runs with every rule enabled.
+- Tests with `pytest-homeassistant` for every module, and a coverage gate at
+  90 %. Further tests check that every locale has the same keys, that every
+  icon belongs to a translated entity, and that nothing uses a deprecated
+  Home Assistant API.
 - English and Brazilian Portuguese translations.
 - Placeholder brand images that are impossible to mistake for real artwork.
 - CI on every pull request: lint, type check, tests, Home Assistant
@@ -56,13 +57,12 @@ and is now the base of the integrations published by
   written from the commit messages. Merging it tags the release and attaches
   the integration zip that HACS and the Marketplace install.
 - Weekly grouped Dependabot updates for Python packages and GitHub Actions.
-  Home Assistant and its test harness are left out, because they move
-  together by hand.
+  Home Assistant and its test harness move together in a group of their own.
 
 ## Requirements
 
 - Python 3.14.2 or newer and [uv](https://docs.astral.sh/uv/).
-- Home Assistant 2026.7.2 or newer, the version pinned in `hacs.json` and in
+- Home Assistant 2026.12.3 or newer, the version pinned in `hacs.json` and in
   the development dependencies.
 - For the release flow, two repository secrets: `RELEASE_TOKEN`, a token with
   write access to contents and pull requests (so the release pull request it
@@ -99,10 +99,10 @@ and is now the base of the integrations published by
    by another country stop seeing the repository. With `country` set, every
    piece of prose in the repository is written in that country's language,
    as described under "Language" in [CODE_STYLE.md](CODE_STYLE.md).
-6. Replace the sample client in `api.py` with your own, or with your SDK pinned
-   exactly in the `requirements` of `manifest.json`. Then adapt
-   `coordinator.py`, `config_flow.py`, `sensor.py` and the payload types in
-   `data/`.
+6. Replace the sample client in `api/client.py` with your own, or with your SDK
+   pinned exactly in the `requirements` of `manifest.json`. Then adapt the
+   parsers in `api/parsers/`, the models in `models/`, `coordinators/`,
+   `config_flow.py` with `flows/`, and `sensor/`.
 7. Delete what your integration does not use, together with its tests:
    `repairs.py` if it raises no issues, the reauthentication and reconfigure
    steps if it has no credentials, and `sdk-template/` with
@@ -127,26 +127,31 @@ someone ports it by hand.
 
 Inside `custom_components/integration_blueprint/`:
 
-| Path                          | Holds                                                           |
-|-------------------------------|-----------------------------------------------------------------|
-| `__init__.py`                 | Setup, unload, reload and device removal                        |
-| `api.py`                      | The sample API client, to replace                               |
-| `coordinator.py`              | Polling, error handling and the five minute grace period        |
-| `config_flow.py`              | Setup, reauthentication and reconfigure forms                   |
-| `options_flow.py`             | The polling interval option                                     |
-| `entity.py`, `sensor.py`      | The base entity and the sample **Title** sensor                 |
-| `diagnostics.py`              | The diagnostics download and the keys it redacts                |
-| `repairs.py`                  | The sample Repairs issue and its fix flow                       |
-| `data/`                       | One `TypedDict` or dataclass per file, type aliases in `__init__.py` |
-| `exceptions/`                 | One exception class per file                                    |
-| `icons.json`, `translations/` | Entity icons, English and Portuguese strings                    |
-| `brand/`                      | Placeholder icon and logo images                                |
+| Path                          | Holds                                                        |
+|-------------------------------|--------------------------------------------------------------|
+| `__init__.py`                 | Setup, unload and device removal                             |
+| `config_flow.py`              | Setup, reauthentication and reconfigure steps                |
+| `diagnostics.py`              | The diagnostics download and the keys it redacts             |
+| `repairs.py`                  | The sample Repairs issue and its fix flow                    |
+| `const.py`                    | The domain, the logger and the defaults                      |
+| `api/`                        | The sample client to replace, its `parsers/` and `exceptions/` |
+| `coordinators/`               | Polling, error handling and the five minute grace period     |
+| `entities/`                   | The base entity                                              |
+| `flows/`                      | The options flow and the form schemas                        |
+| `models/`                     | The data types, grouped by subject                           |
+| `sensor/`                     | The sample **Title** sensor                                  |
+| `icons.json`, `translations/` | Entity icons, English and Portuguese strings                 |
+| `brand/`                      | Placeholder icon and logo images                             |
+
+The root holds only the modules Home Assistant looks up by name, plus
+`const.py`. Everything else goes into the package of its subject, one class
+per file.
 
 At the repository root:
 
 | Path            | Holds                                     |
 |-----------------|-------------------------------------------|
-| `tests/`        | One test module per production module     |
+| `tests/`        | The same folders as the integration       |
 | `scripts/`      | `setup`, `develop` and `lint`             |
 | `config/`       | The Home Assistant configuration used by `scripts/develop` |
 | `docs/`         | The README standard for new integrations  |

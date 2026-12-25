@@ -1,18 +1,15 @@
-"""Typed entry section of the diagnostics dump."""
-
-from __future__ import annotations
+"""Entry section of the diagnostics dump."""
 
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from ..json_types import JsonObject
 
 
 class IntegrationBlueprintDiagnosticsEntry(TypedDict):
     """Entry section of the diagnostics dump."""
 
-    title: str
     version: int
     domain: str
-    data: Mapping[str, str]
-    options: Mapping[str, str | int]
+    data: JsonObject
+    options: JsonObject

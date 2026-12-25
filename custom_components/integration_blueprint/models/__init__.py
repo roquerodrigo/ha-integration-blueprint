@@ -1,26 +1,13 @@
-"""Custom types for integration_blueprint."""
+"""Models for integration_blueprint."""
 
-from __future__ import annotations
-
-from collections.abc import Mapping
-from typing import TYPE_CHECKING
-
-from .config_data import IntegrationBlueprintConfigData
-from .diagnostics_entry import IntegrationBlueprintDiagnosticsEntry
-from .diagnostics_payload import IntegrationBlueprintDiagnosticsPayload
-from .options_data import IntegrationBlueprintOptionsData
+from .config import IntegrationBlueprintConfigData, IntegrationBlueprintOptionsData
+from .diagnostics import (
+    IntegrationBlueprintDiagnosticsEntry,
+    IntegrationBlueprintDiagnosticsPayload,
+)
+from .json_types import JsonObject, JsonPrimitive, JsonValue
 from .post import IntegrationBlueprintPost
-from .runtime import IntegrationBlueprintData
-
-if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
-
-
-type JsonPrimitive = str | int | float | bool | None
-type JsonValue = JsonPrimitive | list[JsonValue] | Mapping[str, JsonValue]
-type JsonObject = Mapping[str, JsonValue]
-
-type IntegrationBlueprintConfigEntry = ConfigEntry[IntegrationBlueprintData]
+from .runtime_data import IntegrationBlueprintConfigEntry, IntegrationBlueprintData
 
 __all__ = [
     "IntegrationBlueprintConfigData",

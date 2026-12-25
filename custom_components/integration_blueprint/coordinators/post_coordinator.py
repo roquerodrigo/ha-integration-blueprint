@@ -1,97 +1,90 @@
-"""DataUpdateCoordinator for integration_blueprint."""
+"""Coordinator that polls the sample post."""
 
-from __future__ import annotations
-
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, LOGGER
-from .exceptions import (
+from ..api import (
     IntegrationBlueprintApiClientAuthenticationError,
     IntegrationBlueprintApiClientError,
 )
+from ..const import DOMAIN, FAILURE_GRACE_PERIOD, LOGGER
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from datetime import datetime, timedelta
 
     from homeassistant.core import HomeAssistant
 
-    from .data import IntegrationBlueprintConfigEntry, IntegrationBlueprintPost
+    from ..api import IntegrationBlueprintApiClient
+    from ..models import IntegrationBlueprintConfigEntry, IntegrationBlueprintPost
 
-FAILURE_GRACE_PERIOD = timedelta(minutes=5)
 
-
-class IntegrationBlueprintDataUpdateCoordinator(
+class IntegrationBlueprintPostCoordinator(
     DataUpdateCoordinator["IntegrationBlueprintPost"]
 ):
-    """Coordinator for fetching the sample post from the API."""
+    """Poll the post and ride out short outages."""
 
     config_entry: IntegrationBlueprintConfigEntry
 
     def __init__(
         self,
         hass: HomeAssistant,
+        config_entry: IntegrationBlueprintConfigEntry,
+        client: IntegrationBlueprintApiClient,
         scan_interval: timedelta,
-        config_entry: IntegrationBlueprintConfigEntry | None = None,
     ) -> None:
-        """Initialize."""
+        """Initialize the coordinator with the polling interval of the entry."""
         super().__init__(
             hass=hass,
             logger=LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=scan_interval,
             always_update=False,
-            config_entry=config_entry,
         )
+        self._client = client
         self._first_failure_at: datetime | None = None
 
     async def _async_update_data(self) -> IntegrationBlueprintPost:
-        """Fetch data from the API, tolerating outages shorter than the grace period."""
+        """Fetch the post, tolerating outages shorter than the grace period."""
         try:
-            data = await self.config_entry.runtime_data.client.async_get_data()
+            post = await self._client.async_get_post()
         except IntegrationBlueprintApiClientAuthenticationError as exception:
-            raise ConfigEntryAuthFailed(exception) from exception
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="invalid_auth",
+            ) from exception
         except IntegrationBlueprintApiClientError as exception:
-            return self._handle_failure(exception)
-
+            return self._last_known_or_raise(exception)
         self._first_failure_at = None
-        return data
+        LOGGER.debug("Fetched post %s", post.identifier)
+        return post
 
-    def _handle_failure(
+    def _last_known_or_raise(
         self, exception: IntegrationBlueprintApiClientError
     ) -> IntegrationBlueprintPost:
         """
-        Serve the last known data while the outage is shorter than the grace period.
+        Serve the last known post while the outage is short.
 
-        A single failed poll of a remote API is usually a blip, not an outage,
-        yet raising ``UpdateFailed`` immediately marks every entity of the
-        integration unavailable — which shows up in history, breaks automations
-        and templates that read the state, and resolves itself one poll later.
-        Holding the last known values for a bounded window trades a little
-        staleness for that stability, and a genuine outage still surfaces once
-        the window closes.
-
-        Only failures with data to fall back on are absorbed: before the first
-        successful refresh there is nothing to serve, and an authentication
-        error never reaches here, so re-authentication is still prompted at
-        once. Set ``FAILURE_GRACE_PERIOD`` to ``timedelta(0)`` to opt out.
+        A single failed poll of a remote API is usually a blip, and raising at
+        once would mark every entity unavailable, break the automations that read
+        them and undo itself one poll later. Before the first successful refresh
+        there is nothing to serve, and an authentication error never gets here.
         """
         now = dt_util.utcnow()
         if self._first_failure_at is None:
             self._first_failure_at = now
-
-        last_known_data: IntegrationBlueprintPost | None = self.data
+        last_known: IntegrationBlueprintPost | None = self.data
         if (
-            last_known_data is not None
+            last_known is not None
             and now - self._first_failure_at < FAILURE_GRACE_PERIOD
         ):
-            LOGGER.warning(
-                "Failed to fetch data; serving the last known values: %s", exception
-            )
-            return last_known_data
-
-        raise UpdateFailed(exception) from exception
+            LOGGER.debug("Serving the last known post: %s", exception)
+            return last_known
+        raise UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+            translation_placeholders={"error": str(exception)},
+        ) from exception

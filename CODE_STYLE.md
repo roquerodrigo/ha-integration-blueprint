@@ -45,31 +45,42 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
 ## File organization
 
-- **One top-level class per file — including TypedDicts and dataclasses.**
-  Multiple semantically related classes (exception families, sensor entities
-  for one platform, the typed payloads and runtime data) get grouped into a
-  package directory with one class per submodule and an `__init__.py`
-  re-exporting the public symbols.
-  - Example: `exceptions/` contains `api_client_error.py`,
-    `api_client_communication_error.py`, `api_client_authentication_error.py`,
-    plus `__init__.py`.
-  - Example: `data/` contains `post.py`, `config_data.py`, `options_data.py`,
-    `diagnostics_entry.py`, `diagnostics_payload.py`, `runtime.py`, plus an
-    `__init__.py`. Every TypedDict and dataclass gets its own file — a flat
-    multi-class `data.py` is migration debt, not a valid layout.
-  - **Relaxations**: a TypedDict or `type` alias consumed by a single module
-    may live in that consuming module instead of its own file, and leaf
-    dataclasses that describe fragments of the same payload may share one
-    module. The package-with-one-class-per-submodule layout remains the
-    default the moment a shape is shared across modules.
-- **`type` aliases are the exception: they live in `data/__init__.py`**
-  alongside the re-exports (`JsonPrimitive`, `JsonValue`, `JsonObject`,
-  `IntegrationBlueprintConfigEntry`), not in their own files.
-- **Helper functions** may live in the same file as the single class that uses
-  them (e.g. `_verify_response_or_raise` in `api.py`).
+- **The root of the integration holds only the modules Home Assistant looks up
+  by name** (`__init__.py`, `config_flow.py`, `diagnostics.py`, `repairs.py`),
+  plus `const.py`. Everything else lives in a package named after its concept:
+
+  | Package | Holds |
+  |---|---|
+  | `api/` | `client.py`, `parsers/` (payload to model) and `exceptions/` |
+  | `coordinators/` | one coordinator per file |
+  | `entities/` | the base entities |
+  | `flows/` | the options flow and one form schema builder per file |
+  | `models/` | the data types, grouped by subject (`config/`, `diagnostics/`, `post/`) |
+  | `services/`, `storage/` | one action handler or one `Store` per file, when there are any |
+  | `sensor/`, `switch/`, ... | one entity per file, and `__init__.py` with `PARALLEL_UPDATES` and `async_setup_entry` |
+
+- **One top-level class per file, with no exceptions**: entities, models,
+  TypedDicts, enums and exceptions. A platform is a package even with a single
+  entity.
+- Group by concept, then by kind. Split a package that starts to mix two
+  subjects, and do not repeat its name in the files inside it.
+- A package re-exports in `__init__.py` what the outside uses.
+- A helper function lives in the file of the class that uses it, or in a file
+  named after what it does. `type` aliases live next to the model they
+  describe; the JSON ones are in `models/json_types.py`.
 - **`__init__.py` of the integration package** wires `async_setup_entry`,
-  `async_unload_entry`, `async_reload_entry`,
-  `async_remove_config_entry_device` and nothing else.
+  `async_unload_entry`, `async_remove_config_entry_device` and nothing else.
+
+## Models
+
+- A model is a **clean value**: `@dataclass(frozen=True, slots=True)` with
+  fields, and at most properties that only read them.
+- No conversion inside it (`from_api`, `to_dict`), no I/O and no Home Assistant.
+  A parser in `api/parsers/` turns the payload into the model, checks its types
+  and raises `IntegrationBlueprintApiClientError` on a surprise. A missing value
+  is `None`, never 0 or an empty string.
+- `TypedDict` only for what really is JSON: the entry data, the options and the
+  diagnostics.
 
 ## Entities: one class per entity
 
@@ -110,14 +121,10 @@ Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 
 Required:
 
-- `TypedDict` for known dict / JSON shapes (see the `data/` package for the
-  canonical examples: `IntegrationBlueprintPost`, `IntegrationBlueprintConfigData`,
-  `IntegrationBlueprintOptionsData`, `IntegrationBlueprintDiagnosticsPayload`,
-  one per file).
-- `@dataclass` for structured records (`IntegrationBlueprintData` in
-  `data/runtime.py`).
+- Frozen dataclasses for the models and `TypedDict` for persisted JSON (see
+  "Models").
 - Named `type` aliases for recursive / shared shapes — `JsonPrimitive`,
-  `JsonValue`, `JsonObject` in `data/__init__.py`.
+  `JsonValue`, `JsonObject` in `models/json_types.py`.
 - `frozenset[str]` / `tuple[str, ...]` for fixed string collections.
 - `cast("TypedDictName", value)` at HA framework boundaries that hand us a
   permissive type (e.g. `entry.data` is `MappingProxyType[str, Any]`).
@@ -129,32 +136,24 @@ with a one-line comment explaining the deliberate narrowing — see
 
 ## Properties and `__init__`
 
-- **Always prefer `@property`** over assigning `_attr_*` values in `__init__`.
-  Properties are computed lazily from backing fields stored on the parent class
-  (e.g. `self.coordinator`, `self.entity_description`).
+- **A fixed value is an `_attr_*` constant of the class; a value that can change
+  is a `@property`.** `translation_key`, `device_class`, units and `options` are
+  constants. `unique_id`, `device_info`, `available` and the state are
+  properties. `sensor/title_sensor.py` is the example.
+- **Never assign `_attr_*` in `__init__` or in a method.** State the entity owns
+  itself is a private field read by a property.
 - When the body of `__init__` would only call `super().__init__(...)`, omit
   `__init__` entirely and let Python inherit the parent.
-- Class-level constants like `_attr_attribution = ATTRIBUTION` and
-  `_attr_has_entity_name = True` are fine — they don't depend on instance
-  state.
 
 ## Imports
 
-- Always start every module with `from __future__ import annotations` so type
-  hints become lazy strings and the runtime cost of `if TYPE_CHECKING` imports
-  is zero.
-- Same-package relative imports (`from .module import …`) are the default.
-- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`):
-
-  ```python
-  from __future__ import annotations
-  from typing import TYPE_CHECKING
-
-  if TYPE_CHECKING:
-      from collections.abc import Mapping
-      from .data import IntegrationBlueprintConfigData
-  ```
-
+- No `from __future__ import annotations`. Python 3.14 evaluates annotations
+  only when they are read, so a name imported under `TYPE_CHECKING` needs no
+  quotes. Quotes remain in `cast("Name", value)` and in the brackets of a base
+  class.
+- Relative imports (`from .module import …`, `from ..models import …`) are the
+  convention, and `TID252` is ignored for the whole project.
+- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`).
 - `noqa` comments are reserved for unavoidable framework constraints (e.g.
   `# noqa: ARG001` for HA-framework callback parameters that must exist but go
   unused). Document the reason inline if non-obvious. Never silence to "make
@@ -207,7 +206,7 @@ with a one-line comment explaining the deliberate narrowing — see
 - Format: `"Failed to <verb> <object>: <cause>"` where `<cause>` is the
   exception or a short reason. Keep them short and grep-able.
 - Pre-validate inputs before the network call so user-facing errors point at
-  the bad input, not a downstream traceback. `config_flow._validate` is the
+  the bad input, not a downstream traceback. `config_flow._async_validate` is the
   place for those checks; the blueprint's sample credentials have none, so it
   only maps the API client's exceptions to form errors.
 - Custom exceptions get the same hierarchy:
@@ -219,25 +218,24 @@ with a one-line comment explaining the deliberate narrowing — see
 ## Coordinator and runtime data
 
 - All API state flows through `entry.runtime_data: IntegrationBlueprintData`
-  (`data/runtime.py`). Never store integration state in `hass.data` — `runtime_data` is
+  (`models/runtime_data.py`). Never store integration state in `hass.data` — `runtime_data` is
   auto-discarded on unload, the legacy `hass.data[DOMAIN][entry_id]` pattern is
   not.
-- The coordinator is typed as `DataUpdateCoordinator[IntegrationBlueprintPost]`
-  (or whatever your real payload TypedDict is). `_async_update_data` returns
-  the typed payload.
+- The coordinator is typed as `DataUpdateCoordinator["IntegrationBlueprintPost"]`
+  (or whatever your real model is). `_async_update_data` returns the model.
 - Use `await coordinator.async_config_entry_first_refresh()` during
   `async_setup_entry` (not `async_refresh()`) — a failed first refresh raises
   `ConfigEntryNotReady` and HA retries with backoff automatically.
-- Pass `always_update=False` to the coordinator when the payload TypedDict
-  compares cleanly with `__eq__`; HA then skips listener callbacks and state
-  writes when the data hasn't changed.
+- Pass `always_update=False` to the coordinator: a frozen dataclass compares by
+  value, so HA skips listener callbacks and state writes when the data
+  hasn't changed.
 - Use `self.async_contexts()` inside `_async_update_data` to scope API work to
   the entities currently subscribed — disabled entities shouldn't drive
   network calls.
 - Error mapping inside `_async_update_data`:
   - Communication errors → serve the last known data while the outage is
     shorter than `FAILURE_GRACE_PERIOD` (five minutes, `timedelta(0)` opts
-    out), then `raise UpdateFailed("Failed to …: %s" % err)`. Pass
+    out), then `raise UpdateFailed` with a `translation_key`. Pass
     `retry_after=<seconds>` when the upstream signals an explicit backoff (e.g.
     HTTP 429 `Retry-After`).
   - Authentication errors → `raise ConfigEntryAuthFailed(...)` — HA cancels
@@ -248,16 +246,17 @@ with a one-line comment explaining the deliberate narrowing — see
 ## Config / options / repairs / diagnostics
 
 - `config_flow.py` carries `user`, `reauth`, `reauth_confirm` and `reconfigure`
-  steps, all sharing one `_validate` helper and one `_credentials_schema`
-  builder.
-- `options_flow.py` holds the single `IntegrationBlueprintOptionsFlow`
-  class. New options keys go into the `IntegrationBlueprintOptionsData`
-  TypedDict in `data/options_data.py`.
+  steps, all sharing one `_async_validate` helper and the schema builder in
+  `flows/credentials_schema.py`.
+- `flows/options_flow.py` holds the single `IntegrationBlueprintOptionsFlow`
+  class, an `OptionsFlowWithReload`. New options keys go into the
+  `IntegrationBlueprintOptionsData` TypedDict in `models/config/options_data.py`.
 - `repairs.py` exposes `async_create_fix_flow`. Sample helpers like
   `async_raise_deprecated_api_issue` show how to register issues from anywhere
   in the integration.
 - `diagnostics.py` returns `IntegrationBlueprintDiagnosticsPayload`. Sensitive
-  keys go into the `TO_REDACT: frozenset[str]` constant.
+  keys go into the `TO_REDACT: frozenset[str]` constant. The entry title is
+  left out, because it is the username.
 
 ## Translations
 
@@ -265,7 +264,8 @@ with a one-line comment explaining the deliberate narrowing — see
   parametrizes over every locale and fails if their nested key sets diverge.
 - Issue strings live under `issues.<issue_id>`; options strings under
   `options.step.init.data`; flow strings under `config.step.<step_id>`;
-  entity names under `entity.<platform>.<key>.name`.
+  entity names under `entity.<platform>.<key>.name`; errors shown to the user
+  under `exceptions.<key>.message`. Every form field has a `data_description`.
 
 ## HACS publishing requirements
 
@@ -285,7 +285,7 @@ the [Home Assistant Marketplace](https://contributors.home-assistant.io/marketpl
   service — pick `device` when an entry is a single physical device, or `hub`
   when it is a gateway exposing several, and adjust per fork.
 - `hacs.json` at the repo root pins the minimum HA core via the
-  `homeassistant` key. This is the third HA pin (see `CLAUDE.md`).
+  `homeassistant` key, always the latest release (see `CLAUDE.md`).
 - `hacs.json` takes an optional `country` key — one ISO 3166-1 alpha-2 code or
   a list of them (`"country": ["BR"]`). A HACS user who sets a country in the
   HACS options stops seeing repositories tagged for other countries, while

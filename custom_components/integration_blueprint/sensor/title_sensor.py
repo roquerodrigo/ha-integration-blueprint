@@ -1,13 +1,8 @@
 """Sensor with the title of the latest post."""
 
-from typing import TYPE_CHECKING
-
 from homeassistant.components.sensor import SensorEntity
 
 from ..entities import IntegrationBlueprintEntity
-
-if TYPE_CHECKING:
-    from ..models import IntegrationBlueprintPost
 
 
 class IntegrationBlueprintTitleSensor(IntegrationBlueprintEntity, SensorEntity):
@@ -23,10 +18,5 @@ class IntegrationBlueprintTitleSensor(IntegrationBlueprintEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        """
-        Return the title, or ``None`` before the first successful refresh.
-
-        ``coordinator.data`` is typed as the post, but holds ``None`` until then.
-        """
-        post: IntegrationBlueprintPost | None = self.coordinator.data
-        return None if post is None else post.title
+        """Return the title, or ``None`` when the post has none."""
+        return self.coordinator.data.title

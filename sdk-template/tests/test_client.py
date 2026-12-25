@@ -1,5 +1,4 @@
-from __future__ import annotations
-
+import traceback
 from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
@@ -10,21 +9,15 @@ from sdk_template import (
     SdkTemplateClient,
     SdkTemplateConnectionError,
     SdkTemplateError,
+    Status,
 )
-from sdk_template.client import _sanitized_error_text
 
 
 def _session(payload=None, status=200, side_effect=None):
-    response = AsyncMock()
-    response.status = status
-    response.raise_for_status = MagicMock()
-    response.json = AsyncMock(return_value=payload or {})
-    session = MagicMock()
-    session.close = AsyncMock()
-    if side_effect is not None:
-        session.request = AsyncMock(side_effect=side_effect)
-    else:
-        session.request = AsyncMock(return_value=response)
+    response = MagicMock(status=status, json=AsyncMock(return_value=payload))
+    session = MagicMock(close=AsyncMock())
+    session.get.return_value.__aenter__.return_value = response
+    session.get.side_effect = side_effect
     return session
 
 
@@ -34,9 +27,9 @@ def _client(session) -> SdkTemplateClient:
     )
 
 
-async def test_get_status_returns_the_payload():
+async def test_get_status_returns_the_model():
     client = _client(_session(payload={"state": "on"}))
-    assert await client.async_get_status() == {"state": "on"}
+    assert await client.async_get_status() == Status(state="on")
 
 
 async def test_unauthorized_raises_authentication_error():
@@ -57,10 +50,18 @@ async def test_timeout_raises_connection_error():
         await client.async_get_status()
 
 
-async def test_unexpected_error_raises_the_base_error():
-    client = _client(_session(side_effect=RuntimeError("boom")))
-    with pytest.raises(SdkTemplateError, match="Failed to process the API response"):
+async def test_server_error_raises_connection_error():
+    client = _client(_session(status=503))
+    with pytest.raises(SdkTemplateConnectionError, match="HTTP 503"):
         await client.async_get_status()
+
+
+async def test_an_answer_that_is_not_json_raises_the_base_error():
+    session = _session()
+    response = session.get.return_value.__aenter__.return_value
+    response.json.side_effect = ValueError
+    with pytest.raises(SdkTemplateError, match="not JSON"):
+        await _client(session).async_get_status()
 
 
 async def test_authentication_error_is_not_rewrapped():
@@ -83,12 +84,11 @@ async def test_context_manager_closes_its_own_session():
     assert client._session is None
 
 
-def test_sanitized_error_text_redacts_the_query_string():
-    sanitized = _sanitized_error_text(
-        aiohttp.ClientError("GET https://example.com/status?api_key=supersecret")
-    )
-    assert "supersecret" not in sanitized
-    assert sanitized.endswith("?<redacted>")
+async def test_the_traceback_does_not_quote_the_request():
+    error = aiohttp.ClientError("GET https://example.com/status?api_key=test-secret")
+    with pytest.raises(SdkTemplateConnectionError) as raised:
+        await _client(_session(side_effect=error)).async_get_status()
+    assert "test-secret" not in "".join(traceback.format_exception(raised.value))
 
 
 @pytest.mark.live

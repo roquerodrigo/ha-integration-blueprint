@@ -1,8 +1,6 @@
 """Error raised when the credentials are rejected."""
 
-from __future__ import annotations
-
-from .sdk_template_error import SdkTemplateError
+from sdk_template.exceptions.sdk_template_error import SdkTemplateError
 
 
 class SdkTemplateAuthenticationError(SdkTemplateError):

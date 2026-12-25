@@ -8,8 +8,6 @@ from a real device must not be committed as fixtures either way — anything in
 the repository is published with every release.
 """
 
-from __future__ import annotations
-
 import os
 from typing import TYPE_CHECKING
 

@@ -2,7 +2,7 @@
 
 Style conventions for the `ha-integration-blueprint` project. Before committing,
 run `uv run ruff format --check .`, `uv run ruff check .` and
-`uv run mypy custom_components/integration_blueprint` — all must exit cleanly.
+`uv run mypy` — all must exit cleanly.
 `uv run pytest` (with the 90 % coverage gate) follows.
 
 **Always read this file before adding or restructuring code.**
@@ -115,7 +115,7 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
 ## Typing
 
-**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy custom_components/integration_blueprint`) enforces this.
+**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy`) enforces this.
 
 Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 `set`, `dict[str, Any]`, `Mapping[str, Any]`.
@@ -236,7 +236,9 @@ with a one-line comment explaining the deliberate narrowing — see
 - Error mapping inside `_async_update_data`:
   - Communication errors → serve the last known data while the outage is
     shorter than `FAILURE_GRACE_PERIOD` (five minutes, `timedelta(0)` opts
-    out), then `raise UpdateFailed` with a `translation_key`. Pass
+    out), then `raise UpdateFailedUnreachable` with a `translation_key`, which
+    Home Assistant logs as information. Any other failure of the client is a
+    plain `UpdateFailed`. Pass
     `retry_after=<seconds>` when the upstream signals an explicit backoff (e.g.
     HTTP 429 `Retry-After`).
   - Authentication errors → `raise ConfigEntryAuthFailed(...)` — HA cancels
@@ -368,9 +370,9 @@ and `CHANGELOG.md`:
 
 - Ruff configuration lives in `pyproject.toml` (`[tool.ruff]`) with `select = ["ALL"]`.
 - Mypy configuration lives in `pyproject.toml` (`[tool.mypy]`). Run both with
-  `uv run ruff check .` and `uv run mypy custom_components/integration_blueprint`.
+  `uv run ruff check .` and `uv run mypy`.
 - After every change run `uv run ruff format --check .`, `uv run ruff check .`,
-  `uv run mypy custom_components/integration_blueprint` and `uv run pytest`.
+  `uv run mypy` and `uv run pytest`.
   Both gates mirror CI. `scripts/lint` is a thin wrapper that only chains
   these four commands — running it or running the commands directly is
   equivalent; the wrapper exists so CI, docs and local habits share one

@@ -38,7 +38,7 @@ Run these before opening a pull request. CI runs the same ones, and
 ```bash
 uv run ruff format --check .                          # formatting
 uv run ruff check .                                   # lint
-uv run mypy custom_components/integration_blueprint   # type check
+uv run mypy                                           # type check
 uv run pytest                                         # tests, coverage must stay at 90 % or more
 ```
 

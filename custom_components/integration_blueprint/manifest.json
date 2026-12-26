@@ -1,10 +1,16 @@
 {
   "domain": "integration_blueprint",
   "name": "Integration Blueprint",
+  "categories": [
+    "diy_makers.web_data_connectors"
+  ],
   "codeowners": [
     "@roquerodrigo"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "documentation": "https://github.com/roquerodrigo/ha-integration-blueprint",
   "integration_type": "service",
   "iot_class": "cloud_polling",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/roquerodrigo/ha-integration-blueprint/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+### Improvements
+
+- An unreachable service is now logged as information instead of an error, while other update failures are still logged as errors. ([#122](https://github.com/roquerodrigo/ha-integration-blueprint/pull/122))
+- The integration now declares its category and cloud connectivity, which helps people find it. ([#122](https://github.com/roquerodrigo/ha-integration-blueprint/pull/122))
+
 ## [0.2.0](https://github.com/roquerodrigo/ha-integration-blueprint/compare/v0.1.12...v0.2.0) (2026-12-25)
 
 This release requires Home Assistant 2026.12.3, reorganizes the template into packages with typed models, and fixes reload, diagnostics and error reporting problems.

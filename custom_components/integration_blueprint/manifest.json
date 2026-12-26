@@ -15,5 +15,5 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/roquerodrigo/ha-integration-blueprint/issues",
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

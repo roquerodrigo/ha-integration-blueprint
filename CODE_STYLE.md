@@ -2,7 +2,7 @@
 
 Style conventions for the `ha-integration-blueprint` project. Before committing,
 run `uv run ruff format --check .`, `uv run ruff check .` and
-`uv run mypy custom_components/integration_blueprint` — all must exit cleanly.
+`uv run mypy` — all must exit cleanly.
 `uv run pytest` (with the 90 % coverage gate) follows.
 
 **Always read this file before adding or restructuring code.**
@@ -115,7 +115,7 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
 ## Typing
 
-**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy custom_components/integration_blueprint`) enforces this.
+**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy`) enforces this.
 
 Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 `set`, `dict[str, Any]`, `Mapping[str, Any]`.
@@ -368,9 +368,9 @@ and `CHANGELOG.md`:
 
 - Ruff configuration lives in `pyproject.toml` (`[tool.ruff]`) with `select = ["ALL"]`.
 - Mypy configuration lives in `pyproject.toml` (`[tool.mypy]`). Run both with
-  `uv run ruff check .` and `uv run mypy custom_components/integration_blueprint`.
+  `uv run ruff check .` and `uv run mypy`.
 - After every change run `uv run ruff format --check .`, `uv run ruff check .`,
-  `uv run mypy custom_components/integration_blueprint` and `uv run pytest`.
+  `uv run mypy` and `uv run pytest`.
   Both gates mirror CI. `scripts/lint` is a thin wrapper that only chains
   these four commands — running it or running the commands directly is
   equivalent; the wrapper exists so CI, docs and local habits share one

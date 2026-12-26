@@ -25,7 +25,7 @@ This repo is the scaffold other `ha-*` integration repos are created from via Gi
 ```bash
 uv run ruff format --check .
 uv run ruff check .
-uv run mypy custom_components/integration_blueprint
+uv run mypy
 uv run pytest
 ```
 

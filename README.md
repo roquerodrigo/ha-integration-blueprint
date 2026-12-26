@@ -93,7 +93,10 @@ and is now the base of the integrations published by
 4. Fill in `manifest.json`: `codeowners`, `documentation`, `issue_tracker`,
    `iot_class` and `integration_type` (`device` for one physical device,
    `hub` for a gateway with several, `service` for an account on a cloud
-   service).
+   service), and the
+   [`categories`](https://contributors.home-assistant.io/core/integrations/categories/)
+   and [`connectivity`](https://contributors.home-assistant.io/core/integrations/connectivity/)
+   people find the integration by.
 5. Add `"country": ["BR"]` (or your country codes) to `hacs.json` only when
    the device or service exists in specific countries. Users who filter HACS
    by another country stop seeing the repository. With `country` set, every

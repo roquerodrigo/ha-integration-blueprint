@@ -236,7 +236,9 @@ with a one-line comment explaining the deliberate narrowing — see
 - Error mapping inside `_async_update_data`:
   - Communication errors → serve the last known data while the outage is
     shorter than `FAILURE_GRACE_PERIOD` (five minutes, `timedelta(0)` opts
-    out), then `raise UpdateFailed` with a `translation_key`. Pass
+    out), then `raise UpdateFailedUnreachable` with a `translation_key`, which
+    Home Assistant logs as information. Any other failure of the client is a
+    plain `UpdateFailed`. Pass
     `retry_after=<seconds>` when the upstream signals an explicit backoff (e.g.
     HTTP 429 `Retry-After`).
   - Authentication errors → `raise ConfigEntryAuthFailed(...)` — HA cancels

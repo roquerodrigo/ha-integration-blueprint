@@ -3,11 +3,16 @@
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from ..api import (
     IntegrationBlueprintApiClientAuthenticationError,
+    IntegrationBlueprintApiClientCommunicationError,
     IntegrationBlueprintApiClientError,
 )
 from ..const import DOMAIN, FAILURE_GRACE_PERIOD, LOGGER
@@ -83,7 +88,13 @@ class IntegrationBlueprintPostCoordinator(
         ):
             LOGGER.debug("Serving the last known post: %s", exception)
             return last_known
-        raise UpdateFailed(
+        # An unreachable service is logged as information, anything else as an error.
+        failure = (
+            UpdateFailedUnreachable
+            if isinstance(exception, IntegrationBlueprintApiClientCommunicationError)
+            else UpdateFailed
+        )
+        raise failure(
             translation_domain=DOMAIN,
             translation_key="update_failed",
             translation_placeholders={"error": str(exception)},

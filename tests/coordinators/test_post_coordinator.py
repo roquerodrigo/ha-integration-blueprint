@@ -8,6 +8,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 from custom_components.integration_blueprint.api import (
     IntegrationBlueprintApiClientAuthenticationError,
     IntegrationBlueprintApiClientCommunicationError,
+    IntegrationBlueprintApiClientError,
 )
 from custom_components.integration_blueprint.const import FAILURE_GRACE_PERIOD
 
@@ -42,6 +43,24 @@ async def test_a_long_outage_ends_on_the_next_successful_poll(poll, get_post):
     assert await poll(timedelta(minutes=1)) == POST.title
     get_post.side_effect = OFFLINE
     assert await poll(timedelta(minutes=1)) == POST.title
+
+
+@pytest.mark.parametrize(
+    ("exception", "level"),
+    [(OFFLINE, "INFO"), (IntegrationBlueprintApiClientError("unexpected"), "ERROR")],
+)
+async def test_an_unreachable_service_is_not_logged_as_an_error(
+    poll, get_post, caplog, exception, level
+):
+    get_post.side_effect = exception
+    await poll(timedelta(0))
+    await poll(FAILURE_GRACE_PERIOD)
+    [record] = [
+        r
+        for r in caplog.records
+        if str(exception) in r.getMessage() and r.levelname != "DEBUG"
+    ]
+    assert record.levelname == level
 
 
 async def test_rejected_credentials_start_reauth_at_once(hass, poll, get_post):
